@@ -27,12 +27,14 @@ h1{font-size:36px;font-weight:700;letter-spacing:.01em}
 #grab{background:var(--lime);border-color:var(--lime);color:#fff;padding:12px 30px}
 #grab:hover{background:#4a8c3c;color:#fff}
 #msg{margin-top:16px;font-size:13.5px;color:var(--dim);max-width:480px;text-align:center;line-height:1.6}
+svg{display:block;width:100%;height:auto;overflow:visible}
+#stars,#stars svg{position:absolute;inset:0;height:100%}#field::after{height:56px}#ufo{width:72px;margin-left:-13px}#ufo.gone{transition:all 1.4s;transform:translate(400px,-140px) scale(.3)}#beam{transform-origin:top;clip-path:polygon(25% 0,75% 0,100% 100%,0 100%);width:56px;margin-left:-5px}.cow{position:absolute;width:12%;max-width:56px;z-index:1;transition:bottom .8s ease-in,opacity .8s ease-in}.cow.flip svg{transform:scaleX(-1)}#again{margin-top:14px;padding:12px 24px;border-radius:999px;border:0;background:#4a8c3c;color:#fff;font:700 12px 'Space Grotesk',sans-serif}
 </style>
 </head>
 <body>
 <h1>Grabby Aliens</h1>
 <div class="sub">they came for the cows &middot; they will not say why</div>
-<div id="field"><div id="ufo">🛸</div><div id="beam"></div></div>
+<div id="field"><div id="ufo"></div><div id="beam"></div></div>
 <div id="hud">Cows grabbed <b id="grabbed">0</b> &middot; Cows remaining <b id="left">8</b> &middot; Farmer alertness <b id="alert">0</b>%</div>
 <div id="pad">
   <button id="l">&lt; Left</button>
@@ -41,12 +43,20 @@ h1{font-size:36px;font-weight:700;letter-spacing:.01em}
 </div>
 <div id="msg">position over a cow and grab. grabbing raises the farmer's alertness.</div>
 <script>
+const V=(vb,b)=>`<svg viewBox="${vb}" aria-hidden="true">${b}</svg>`;
+const UFO=V('0 0 72 40','<path d="M22 20a14 16 0 0 1 28 0z" fill="#bfe9f2" opacity=".9"/><circle cx="36" cy="13" r="6" fill="#8fdc6a"/><ellipse cx="33.5" cy="12" rx="1.8" ry="2.6" fill="#14241a"/><ellipse cx="38.5" cy="12" rx="1.8" ry="2.6" fill="#14241a"/><ellipse cx="36" cy="25" rx="35" ry="10" fill="#aeb8c6"/><ellipse cx="36" cy="23" rx="35" ry="7" fill="#dde3ea"/><g fill="#ffd94a"><circle cx="12" cy="26" r="2.4"/><circle cx="24" cy="30" r="2.4"/><circle cx="36" cy="31" r="2.4"/><circle cx="48" cy="30" r="2.4"/><circle cx="60" cy="26" r="2.4"/></g>');
+const COW=V('0 0 56 40','<path d="M12 28v10M19 28v10M33 28v10M40 28v10" stroke="#f4f1e8" stroke-width="4"/><path d="M12 36v3M19 36v3M33 36v3M40 36v3" stroke="#2a2422" stroke-width="4"/><rect x="8" y="12" width="36" height="19" rx="9" fill="#f4f1e8"/><path d="M16 13q9-2 9 6t-9 5q-5-5 0-11zM32 20q10-4 9 6-6 6-9-6z" fill="#2a2422"/><path d="M9 16q-8 4-5 13" stroke="#f4f1e8" stroke-width="2" fill="none"/><path d="M39 6l-4-5M50 6l4-5" stroke="#d8c9a0" stroke-width="3"/><rect x="38" y="5" width="14" height="18" rx="6" fill="#f4f1e8"/><rect x="38" y="16" width="14" height="9" rx="4.5" fill="#eaa9a4"/><circle cx="42" cy="12" r="1.6"/><circle cx="48" cy="12" r="1.6"/>');
+document.getElementById('ufo').innerHTML=UFO;
+document.getElementById('field').insertAdjacentHTML('afterbegin','<div id="stars">'+V('0 0 560 340','<circle cx="360" cy="60" r="20" fill="#f4ecc8"/><circle cx="368" cy="54" r="18" fill="#131c36"/><g fill="#fff" opacity=".7"><circle cx="40" cy="40" r="1.6"/><circle cx="120" cy="110" r="1.2"/><circle cx="200" cy="36" r="1.4"/><circle cx="300" cy="90" r="1.2"/><circle cx="390" cy="150" r="1.6"/><circle cx="90" cy="190" r="1.2"/><circle cx="520" cy="170" r="1.4"/><circle cx="250" cy="170" r="1"/></g><path d="M0 290q90-40 200-12t200-10t160 10v62H0z" fill="#17291f"/><path d="M430 262v-34l22-18 22 18v34z" fill="#3a2430"/><rect x="446" y="240" width="12" height="12" fill="#f4cf6a"/>').replace('<svg','<svg preserveAspectRatio="xMidYMax slice"')+'</div>');
+let done=false;
+function finish(){if(done)return;done=true;const b=document.createElement('button');b.textContent='Visit another farm';b.id='again';b.onclick=()=>location.reload();$('msg').after(b);}
+
 const $=id=>document.getElementById(id);
 const field=$('field');
 let ux=44,grabbed=0,left=8,alert=0,cows=[];
 for(let i=0;i<8;i++){
-  const c=document.createElement('div');c.className='cow';c.textContent='🐄';
-  c._x=4+i*12;c.style.left=c._x+'%';c.style.bottom='6px';
+  const c=document.createElement('div');c.className='cow';c.innerHTML=COW;if(i%2)c.classList.add('flip');
+  c._x=2+i*12;if(i%2)c.style.marginBottom='16px';c.style.left=c._x+'%';c.style.bottom='6px';
   field.appendChild(c);cows.push(c);
 }
 function place(){$('ufo').style.left=ux+'%';$('beam').style.left='calc('+ux+'% + 8px)';}
@@ -54,6 +64,7 @@ function mv(d){ux=Math.max(2,Math.min(88,ux+d*8));place();}
 $('l').onclick=()=>mv(-1);$('r').onclick=()=>mv(1);
 document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')mv(-1);if(e.key==='ArrowRight')mv(1);if(e.key===' ')$('grab').click();});
 $('grab').onclick=()=>{
+  if(done)return;
   $('beam').style.height='260px';
   setTimeout(()=>$('beam').style.height='0',400);
   const target=cows.find(c=>Math.abs(c._x-ux)<7);
@@ -65,13 +76,13 @@ $('grab').onclick=()=>{
     alert=Math.min(100,alert+15);
     const m=['the cow ascends, surprisingly calm','one more for the mothership. the moo fades upward','grabbed. the herd pretends not to notice'];
     $('msg').textContent=m[Math.floor(Math.random()*m.length)];
-    if(left===0)$('msg').textContent='FIELD EMPTY. '+grabbed+' cows acquired. The aliens leave a note: "THX." The farmer finds only crop circles and questions.';
+    if(left===0)finish(),$('msg').textContent='FIELD EMPTY. '+grabbed+' cows acquired. The aliens leave a note: "THX." The farmer finds only crop circles and questions.';
   }else{
     alert=Math.min(100,alert+8);
     $('msg').textContent='the beam grabs only hay. the farmer stirs.';
   }
   $('alert').textContent=alert;
-  if(alert>=100){cows.forEach(c=>c.remove());$('msg').textContent='THE FARMER EMERGES WITH A FLASHLIGHT AND OPINIONS. Score: '+grabbed+' cows grabbed. The UFO departs at a casual, suspicious speed.';field.querySelectorAll('button,#ufo').forEach(()=>{});ux=-999;place();}
+  if(alert>=100){cows.forEach(c=>c.remove());$('msg').textContent='THE FARMER EMERGES WITH A FLASHLIGHT AND OPINIONS. Score: '+grabbed+' cows grabbed. The UFO departs at a casual, suspicious speed.';field.querySelectorAll('button,#ufo').forEach(()=>{});$('ufo').classList.add('gone');$('beam').style.display='none';finish();}
 };
 setInterval(()=>{alert=Math.max(0,alert-1);$('alert').textContent=alert;},900);
 place();
